@@ -16,8 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,12 +33,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ratchet.app.data.db.entity.TaskEntity
-import com.ratchet.app.ui.components.HardButtonVariant
-import com.ratchet.app.ui.components.HardShadowButton
 import com.ratchet.app.ui.components.RatchetIcons
+import com.ratchet.app.ui.components.SegmentedControl
 import com.ratchet.app.ui.feature.today.formatTaskMeta
 import com.ratchet.app.ui.theme.RatchetTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     openTasks: List<TaskEntity>,
@@ -86,77 +90,117 @@ fun TasksScreen(
             }
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            HardShadowButton(
-                label = "Open (${openTasks.size})",
-                variant = if (!showDone) HardButtonVariant.PRIMARY else HardButtonVariant.SECONDARY,
-                onClick = { showDone = false },
-                modifier = Modifier.weight(1f)
-            )
-            HardShadowButton(
-                label = "Done (${completedTasks.size})",
-                variant = if (showDone) HardButtonVariant.PRIMARY else HardButtonVariant.SECONDARY,
-                onClick = { showDone = true },
-                modifier = Modifier.weight(1f)
-            )
-        }
+        SegmentedControl(
+            options = listOf("Open (${openTasks.size})", "Done (${completedTasks.size})"),
+            selectedIndex = if (showDone) 1 else 0,
+            onSelect = { showDone = it == 1 }
+        )
 
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
             modifier = Modifier.weight(1f)
         ) {
             items(activeList, key = { it.id }) { task ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.surface, RatchetTheme.shapes.chip)
-                        .border(spacing.borderWidth, colors.border, RatchetTheme.shapes.chip)
-                        .padding(horizontal = spacing.md, vertical = spacing.sm)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clickable(role = Role.Checkbox) {
+                val dismissState = rememberSwipeToDismissBoxState(
+                    confirmValueChange = { value ->
+                        when (value) {
+                            SwipeToDismissBoxValue.StartToEnd -> {
                                 if (showDone) onReopenTask(task) else onCompleteTask(task)
+                                true
                             }
-                    ) {
-                        Icon(
-                            imageVector = if (showDone) RatchetIcons.Undo else RatchetIcons.Check,
-                            contentDescription = if (showDone) "Reopen ${task.title}" else "Complete ${task.title}",
-                            tint = if (showDone) colors.info else colors.accent,
-                            modifier = Modifier.size(20.dp)
-                        )
+                            SwipeToDismissBoxValue.EndToStart -> {
+                                onDeleteTask(task)
+                                true
+                            }
+                            SwipeToDismissBoxValue.Settled -> false
+                        }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = task.title,
-                            style = RatchetTheme.typography.titleMedium,
-                            color = if (showDone) colors.textSecondary else colors.textPrimary
-                        )
-                        val meta = formatTaskMeta(task)
-                        if (meta.isNotEmpty()) {
+                )
+                SwipeToDismissBox(
+                    state = dismissState,
+                    backgroundContent = {
+                        val bg = when (dismissState.targetValue) {
+                            SwipeToDismissBoxValue.StartToEnd -> colors.accentFill
+                            SwipeToDismissBoxValue.EndToStart -> colors.danger
+                            SwipeToDismissBoxValue.Settled -> colors.surfaceRaised
+                        }
+                        val label = when (dismissState.targetValue) {
+                            SwipeToDismissBoxValue.StartToEnd -> if (showDone) "REOPEN" else "DONE"
+                            SwipeToDismissBoxValue.EndToStart -> "DELETE"
+                            SwipeToDismissBoxValue.Settled -> ""
+                        }
+                        val align = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
+                            Alignment.CenterEnd
+                        } else {
+                            Alignment.CenterStart
+                        }
+                        Box(
+                            contentAlignment = align,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(bg, RatchetTheme.shapes.chip)
+                                .padding(horizontal = spacing.lg)
+                        ) {
                             Text(
-                                text = meta,
-                                style = RatchetTheme.typography.labelSmall,
-                                color = colors.textSecondary
+                                text = label,
+                                style = RatchetTheme.typography.labelLarge,
+                                color = colors.ink
                             )
                         }
                     }
-                    Box(
-                        contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                         modifier = Modifier
-                            .size(44.dp)
-                            .clickable(role = Role.Button) { onDeleteTask(task) }
+                            .fillMaxWidth()
+                            .background(colors.surface, RatchetTheme.shapes.chip)
+                            .border(spacing.borderWidth, colors.border, RatchetTheme.shapes.chip)
+                            .padding(horizontal = spacing.md, vertical = spacing.sm)
                     ) {
-                        Icon(
-                            imageVector = RatchetIcons.Trash,
-                            contentDescription = "Delete ${task.title}",
-                            tint = colors.danger,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clickable(role = Role.Checkbox) {
+                                    if (showDone) onReopenTask(task) else onCompleteTask(task)
+                                }
+                        ) {
+                            Icon(
+                                imageVector = if (showDone) RatchetIcons.Undo else RatchetIcons.Check,
+                                contentDescription = if (showDone) "Reopen ${task.title}" else "Complete ${task.title}",
+                                tint = if (showDone) colors.info else colors.accent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = task.title,
+                                style = RatchetTheme.typography.titleMedium,
+                                color = if (showDone) colors.textSecondary else colors.textPrimary
+                            )
+                            val meta = formatTaskMeta(task)
+                            if (meta.isNotEmpty()) {
+                                Text(
+                                    text = meta,
+                                    style = RatchetTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clickable(role = Role.Button) { onDeleteTask(task) }
+                        ) {
+                            Icon(
+                                imageVector = RatchetIcons.Trash,
+                                contentDescription = "Delete ${task.title}",
+                                tint = colors.danger,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }

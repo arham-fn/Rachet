@@ -26,29 +26,29 @@ data class RatchetColors(
 )
 
 object RatchetPalette {
-    // Dark theme (default)
+    // Dark industrial palette per UI/UX Implementation Brief
     val Dark = RatchetColors(
         isDark = true,
-        ink = Color(0xFF111315),
-        surface = Color(0xFF1B1F22),
-        surfaceRaised = Color(0xFF24292E),
-        border = Color(0xFF3A4149),
-        borderStrong = Color(0xFFF2F4F1),
-        shadow = Color(0xFF000000),
-        textPrimary = Color(0xFFF2F4F1),
-        textSecondary = Color(0xFFA7B0B8),
-        accent = Color(0xFFC8FF2E),
-        accentFill = Color(0xFFC8FF2E),
-        onAccentFill = Color(0xFF111315),
+        ink = Color(0xFF0B0E10),
+        surface = Color(0xFF151A1D),
+        surfaceRaised = Color(0xFF1C2428),
+        border = Color(0xFF303A3F),
+        borderStrong = Color(0xFFEDF1EF),
+        shadow = Color(0xFF050708),
+        textPrimary = Color(0xFFEDF1EF),
+        textSecondary = Color(0xFF98A5AA),
+        accent = Color(0xFFB4E36A),
+        accentFill = Color(0xFFB4E36A),
+        onAccentFill = Color(0xFF0B0E10),
         warning = Color(0xFFFFB020),
         info = Color(0xFF7FB4FF),
         danger = Color(0xFFFF5A52),
-        heatEmpty = Color(0xFF24292E),
-        heatMinimum = Color(0xFF6B8A1B),
-        heatFull = Color(0xFFC8FF2E)
+        heatEmpty = Color(0xFF1C2428),
+        heatMinimum = Color(0xFF5D7A32),
+        heatFull = Color(0xFFB4E36A)
     )
 
-    // Light theme (designed separately, not inverted; lime is NEVER text on white)
+    // Light theme (designed separately, not inverted)
     val Light = RatchetColors(
         isDark = false,
         ink = Color(0xFFECECE6),
@@ -60,13 +60,13 @@ object RatchetPalette {
         textPrimary = Color(0xFF14171A),
         textSecondary = Color(0xFF4A525A),
         accent = Color(0xFF2F5E00),
-        accentFill = Color(0xFFC8FF2E),
+        accentFill = Color(0xFFB4E36A),
         onAccentFill = Color(0xFF14171A),
         warning = Color(0xFF8A5300),
         info = Color(0xFF144B96),
         danger = Color(0xFFA61B15),
         heatEmpty = Color(0xFFDADCD2),
-        heatMinimum = Color(0xFF6B8A1B),
+        heatMinimum = Color(0xFF5D7A32),
         heatFull = Color(0xFF2F5E00)
     )
 }

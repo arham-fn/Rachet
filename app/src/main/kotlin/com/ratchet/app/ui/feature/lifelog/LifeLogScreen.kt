@@ -25,6 +25,7 @@ import com.ratchet.app.ui.components.GaugeBar
 import com.ratchet.app.ui.components.HardButtonVariant
 import com.ratchet.app.ui.components.HardShadowButton
 import com.ratchet.app.ui.components.IndustrialCard
+import com.ratchet.app.ui.components.SegmentedControl
 import com.ratchet.app.ui.theme.RatchetTheme
 
 @Composable
@@ -93,16 +94,11 @@ fun LifeLogScreen(
             IndustrialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     Text("MOOD (1–5)", style = RatchetTheme.typography.labelLarge, color = colors.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        (1..5).forEach { value ->
-                            HardShadowButton(
-                                label = "$value",
-                                variant = if (todayEntry.mood == value) HardButtonVariant.PRIMARY else HardButtonVariant.SECONDARY,
-                                onClick = { onSetMood(value) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+                    SegmentedControl(
+                        options = listOf("1", "2", "3", "4", "5"),
+                        selectedIndex = (todayEntry.mood ?: 0) - 1,
+                        onSelect = { onSetMood(it + 1) }
+                    )
                 }
             }
         }
@@ -112,16 +108,11 @@ fun LifeLogScreen(
             IndustrialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     Text("ENERGY (1–5)", style = RatchetTheme.typography.labelLarge, color = colors.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        (1..5).forEach { value ->
-                            HardShadowButton(
-                                label = "$value",
-                                variant = if (todayEntry.energy == value) HardButtonVariant.PRIMARY else HardButtonVariant.SECONDARY,
-                                onClick = { onSetEnergy(value) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+                    SegmentedControl(
+                        options = listOf("1", "2", "3", "4", "5"),
+                        selectedIndex = (todayEntry.energy ?: 0) - 1,
+                        onSelect = { onSetEnergy(it + 1) }
+                    )
                 }
             }
         }

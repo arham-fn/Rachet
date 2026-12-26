@@ -27,9 +27,14 @@ import androidx.compose.ui.unit.dp
 import com.ratchet.app.data.db.entity.CalendarEventEntity
 import com.ratchet.app.domain.calendar.SlotConflictResult
 import com.ratchet.app.notify.OemBatteryDiagnostics
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
 import com.ratchet.app.ui.components.HardButtonVariant
 import com.ratchet.app.ui.components.HardShadowButton
 import com.ratchet.app.ui.components.IndustrialCard
+import com.ratchet.app.ui.components.SegmentedControl
 import com.ratchet.app.ui.theme.RatchetTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -55,7 +60,9 @@ fun CalendarScreen(
     var newTitle by remember { mutableStateOf("") }
     var startHour by remember { mutableIntStateOf(9) }
     var showAdd by remember { mutableStateOf(false) }
+    var batteryWarningDismissed by remember { mutableStateOf(false) }
     val batteryDiag = remember { OemBatteryDiagnostics.check() }
+    val context = LocalContext.current
 
     val dayEvents = when (viewMode) {
         CalendarViewMode.DAY -> events.filter { it.dateEpochDay == selectedDate.toEpochDay() }
@@ -94,16 +101,11 @@ fun CalendarScreen(
 
         // View mode switcher: Day / Week / Month
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                CalendarViewMode.entries.forEach { mode ->
-                    HardShadowButton(
-                        label = mode.name,
-                        variant = if (viewMode == mode) HardButtonVariant.PRIMARY else HardButtonVariant.SECONDARY,
-                        onClick = { onChangeViewMode(mode) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            SegmentedControl(
+                options = CalendarViewMode.entries.map { it.name },
+                selectedIndex = CalendarViewMode.entries.indexOf(viewMode),
+                onSelect = { onChangeViewMode(CalendarViewMode.entries[it]) }
+            )
         }
 
         // Date navigation
@@ -114,10 +116,31 @@ fun CalendarScreen(
             }
         }
 
-        if (batteryDiag.isXiaomiFamily && batteryDiag.guidance != null) {
+        if (batteryDiag.isXiaomiFamily && batteryDiag.guidance != null && !batteryWarningDismissed) {
             item {
                 IndustrialCard(borderColor = colors.warning, modifier = Modifier.fillMaxWidth()) {
-                    Text(text = batteryDiag.guidance, style = RatchetTheme.typography.bodyMedium, color = colors.warning)
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        Text(text = batteryDiag.guidance, style = RatchetTheme.typography.bodyMedium, color = colors.warning)
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            HardShadowButton(
+                                label = "Open Settings",
+                                variant = HardButtonVariant.SECONDARY,
+                                onClick = {
+                                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.fromParts("package", context.packageName, null)
+                                    }
+                                    context.startActivity(intent)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            HardShadowButton(
+                                label = "Dismiss",
+                                variant = HardButtonVariant.SECONDARY,
+                                onClick = { batteryWarningDismissed = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             }
         }

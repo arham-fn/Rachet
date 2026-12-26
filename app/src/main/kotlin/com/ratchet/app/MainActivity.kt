@@ -15,12 +15,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -86,6 +94,7 @@ class MainActivity : ComponentActivity() {
             val loadAdjustment by lifeLogVm.loadAdjustment.collectAsState()
             val insight by lifeLogVm.insight.collectAsState()
             val todayTasks by tasksVm.todayTasks.collectAsState()
+            val todayDate by tasksVm.todayDate.collectAsState()
             val allOpenTasks by tasksVm.allOpenTasks.collectAsState()
             val completedTasks by tasksVm.completedTasks.collectAsState()
             val totalCompleted by tasksVm.totalCompletedCount.collectAsState()
@@ -93,6 +102,22 @@ class MainActivity : ComponentActivity() {
             val draftText by tasksVm.draftText.collectAsState()
             val parsedPreview by tasksVm.parsedPreview.collectAsState()
             val latestUndo by tasksVm.latestUndo.collectAsState()
+
+            val tabIds = remember { listOf("today", "tasks", "habits", "calendar", "lifelog") }
+            val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabIds.size })
+            val navScope = rememberCoroutineScope()
+            val activeTabId = tabIds[pagerState.currentPage]
+
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        tasksVm.refreshToday()
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
 
             RatchetTheme(
                 darkTheme = darkTheme,
@@ -118,69 +143,70 @@ class MainActivity : ComponentActivity() {
                                 onClose = { showHub = false },
                                 onDeleteTask = tasksVm::deleteTask
                             )
-                        } else when (selectedTab) {
-                            "today" -> TodayScreen(
-                                todayTasks = todayTasks,
-                                totalCompletedCount = totalCompleted,
-                                onCompleteTask = tasksVm::completeTask,
-                                onOpenQuickAdd = { showQuickAdd = true }
-                            )
+                        } else {
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize()
+                            ) { page ->
+                                when (tabIds[page]) {
+                                    "today" -> TodayScreen(
+                                        todayDate = todayDate,
+                                        todayTasks = todayTasks,
+                                        totalCompletedCount = totalCompleted,
+                                        habits = habits,
+                                        loadAdjustment = loadAdjustment,
+                                        recentLogs = recentLogs,
+                                        insight = insight,
+                                        onCompleteTask = tasksVm::completeTask,
+                                        onOpenQuickAdd = { showQuickAdd = true },
+                                        onOpenHub = { showHub = true },
+                                        onRefresh = tasksVm::refreshToday
+                                    )
 
-                            "tasks" -> TasksScreen(
-                                openTasks = allOpenTasks,
-                                completedTasks = completedTasks,
-                                searchQuery = searchQuery,
-                                onSearchChange = { tasksVm.searchQuery.value = it },
-                                onCompleteTask = tasksVm::completeTask,
-                                onReopenTask = tasksVm::reopenTask,
-                                onDeleteTask = tasksVm::deleteTask
-                            )
+                                    "tasks" -> TasksScreen(
+                                        openTasks = allOpenTasks,
+                                        completedTasks = completedTasks,
+                                        searchQuery = searchQuery,
+                                        onSearchChange = { tasksVm.searchQuery.value = it },
+                                        onCompleteTask = tasksVm::completeTask,
+                                        onReopenTask = tasksVm::reopenTask,
+                                        onDeleteTask = tasksVm::deleteTask
+                                    )
 
-                            "habits" -> HabitsScreen(
-                                habits = habits,
-                                onAddHabit = habitsVm::addHabit,
-                                onLogToday = habitsVm::logToday,
-                                onClearToday = habitsVm::clearToday,
-                                onDeleteHabit = habitsVm::deleteHabit
-                            )
+                                    "habits" -> HabitsScreen(
+                                        habits = habits,
+                                        onAddHabit = habitsVm::addHabit,
+                                        onLogToday = habitsVm::logToday,
+                                        onClearToday = habitsVm::clearToday,
+                                        onDeleteHabit = habitsVm::deleteHabit
+                                    )
 
-                            "calendar" -> CalendarScreen(
-                                selectedDate = calDate,
-                                viewMode = calMode,
-                                events = calEvents,
-                                lastConflict = calConflict,
-                                onChangeViewMode = { calendarVm.viewMode.value = it },
-                                onShiftDate = { delta -> calendarVm.selectedDate.value = calDate.plusDays(delta) },
-                                onAddEvent = calendarVm::addEvent,
-                                onAcceptProposal = { title -> calendarVm.acceptProposedSlot(title, true, false) },
-                                onShiftEvent = calendarVm::shiftEvent,
-                                onMoveNextDay = calendarVm::moveToNextDay,
-                                onDeleteEvent = calendarVm::deleteEvent
-                            )
+                                    "calendar" -> CalendarScreen(
+                                        selectedDate = calDate,
+                                        viewMode = calMode,
+                                        events = calEvents,
+                                        lastConflict = calConflict,
+                                        onChangeViewMode = { calendarVm.viewMode.value = it },
+                                        onShiftDate = { delta -> calendarVm.selectedDate.value = calDate.plusDays(delta) },
+                                        onAddEvent = calendarVm::addEvent,
+                                        onAcceptProposal = { title -> calendarVm.acceptProposedSlot(title, true, false) },
+                                        onShiftEvent = calendarVm::shiftEvent,
+                                        onMoveNextDay = calendarVm::moveToNextDay,
+                                        onDeleteEvent = calendarVm::deleteEvent
+                                    )
 
-                            "lifelog" -> LifeLogScreen(
-                                todayEntry = todayLog,
-                                recentEntries = recentLogs,
-                                loadAdjustment = loadAdjustment,
-                                insight = insight,
-                                onSetMood = lifeLogVm::setMood,
-                                onSetEnergy = lifeLogVm::setEnergy,
-                                onAdjustSleep = lifeLogVm::adjustSleep,
-                                onSetJournalNote = lifeLogVm::setJournalNote
-                            )
-
-                            else -> ComponentGalleryScreen(
-                                darkTheme = darkTheme,
-                                onToggleTheme = { darkTheme = !darkTheme },
-                                cornerStyle = cornerStyle,
-                                onCycleCornerStyle = {
-                                    cornerStyle = when (cornerStyle) {
-                                        CornerStyle.CLIPPED -> CornerStyle.SHARP
-                                        CornerStyle.SHARP -> CornerStyle.CHAMFERED
-                                        CornerStyle.CHAMFERED -> CornerStyle.CLIPPED
-                                    }
+                                    else -> LifeLogScreen(
+                                        todayEntry = todayLog,
+                                        recentEntries = recentLogs,
+                                        loadAdjustment = loadAdjustment,
+                                        insight = insight,
+                                        onSetMood = lifeLogVm::setMood,
+                                        onSetEnergy = lifeLogVm::setEnergy,
+                                        onAdjustSleep = lifeLogVm::adjustSleep,
+                                        onSetJournalNote = lifeLogVm::setJournalNote
+                                    )
                                 }
-                            )
+                            }
                         }
 
                         // Persistent Undo bar
@@ -211,25 +237,16 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        // Persistent Quick-Add trigger (thumb-reach bottom right)
-                        if (!showHub && selectedTab != "gallery") {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        // Single add action per screen: only show floating ADD on Today & Tasks
+                        if (!showHub && (activeTabId == "today" || activeTabId == "tasks")) {
+                            HardShadowButton(
+                                label = "Add",
+                                leadingIcon = RatchetIcons.Plus,
+                                onClick = { showQuickAdd = true },
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(16.dp)
-                            ) {
-                                HardShadowButton(
-                                    label = "Hub",
-                                    variant = HardButtonVariant.SECONDARY,
-                                    onClick = { showHub = true }
-                                )
-                                HardShadowButton(
-                                    label = "Add",
-                                    leadingIcon = RatchetIcons.Plus,
-                                    onClick = { showQuickAdd = true }
-                                )
-                            }
+                            )
                         }
                     }
 
@@ -241,8 +258,13 @@ class MainActivity : ComponentActivity() {
                             RatchetNavItem("calendar", "Cal", RatchetIcons.Calendar),
                             RatchetNavItem("lifelog", "Log", RatchetIcons.Timer)
                         ),
-                        selectedId = selectedTab,
-                        onSelect = { selectedTab = it }
+                        selectedId = if (showHub) "" else activeTabId,
+                        onSelect = { id ->
+                            showHub = false
+                            selectedTab = id
+                            val idx = tabIds.indexOf(id)
+                            if (idx >= 0) navScope.launch { pagerState.animateScrollToPage(idx) }
+                        }
                     )
                 }
 

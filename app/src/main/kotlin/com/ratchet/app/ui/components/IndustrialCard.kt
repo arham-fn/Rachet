@@ -10,11 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.ratchet.app.ui.theme.RatchetTheme
 
 /**
- * Core flat industrial block: clipped corners, 2dp border, hard offset shadow (zero soft blur).
+ * Core flat industrial block: clipped corners, 2dp border, hard offset shadow.
+ * Uses propagateMinConstraints = true so the foreground surface and shadow
+ * always share the exact same size and cut-corner shape.
  */
 @Composable
 fun IndustrialCard(
@@ -29,15 +30,16 @@ fun IndustrialCard(
     val shape = RatchetTheme.shapes.card
     val borderWidth = RatchetTheme.spacing.borderWidth
 
-    Box(modifier = modifier.padding(end = shadowOffset, bottom = shadowOffset)) {
-        // Hard offset shadow block
+    Box(
+        propagateMinConstraints = true,
+        modifier = modifier.padding(end = shadowOffset, bottom = shadowOffset)
+    ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .offset(x = shadowOffset, y = shadowOffset)
                 .background(shadowColor, shape)
         )
-        // Foreground surface
         Box(
             modifier = Modifier
                 .background(containerColor, shape)

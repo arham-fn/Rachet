@@ -27,15 +27,20 @@ class TasksViewModel(
     private val parser: QuickAddParser
 ) : ViewModel() {
 
-    private val todayEpochDay: Long = LocalDate.now().toEpochDay()
+    private val _todayDate = MutableStateFlow(LocalDate.now())
+    val todayDate: StateFlow<LocalDate> = _todayDate
 
     val searchQuery = MutableStateFlow("")
     val draftText = MutableStateFlow("")
     private val ignoredRanges = MutableStateFlow<Set<IntRange>>(emptySet())
 
-    val todayTasks: StateFlow<List<TaskEntity>> = taskDao
-        .observeTodayOpen(todayEpochDay)
+    val todayTasks: StateFlow<List<TaskEntity>> = _todayDate
+        .flatMapLatest { date -> taskDao.observeTodayOpen(date.toEpochDay()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun refreshToday() {
+        _todayDate.value = LocalDate.now()
+    }
 
     val allOpenTasks: StateFlow<List<TaskEntity>> = searchQuery
         .flatMapLatest { q ->
@@ -95,7 +100,7 @@ class TasksViewModel(
             projectName = parsed.projectName,
             tagsCsv = parsed.tags.joinToString(","),
             priority = parsed.priority?.level ?: 1,
-            dueDateEpochDay = parsed.dueDate?.toEpochDay() ?: todayEpochDay,
+            dueDateEpochDay = parsed.dueDate?.toEpochDay() ?: _todayDate.value.toEpochDay(),
             dueTimeMinute = parsed.dueTime?.let { it.hour * 60 + it.minute },
             recurrenceLabel = parsed.chips.firstOrNull { it.kind == ChipKind.RECURRENCE }?.label,
             estimateMinutes = parsed.estimateMinutes,

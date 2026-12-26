@@ -101,14 +101,9 @@ fun HabitsScreen(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "Define a habit with a small minimum version (e.g. \"2 minutes\") so a rough day still moves the ratchet.",
+                            text = "Define a habit with a small minimum version (e.g. \"2 minutes\") so a rough day still moves the ratchet. Tap + NEW above to start.",
                             style = RatchetTheme.typography.bodyMedium,
                             color = colors.textSecondary
-                        )
-                        HardShadowButton(
-                            label = "Add First Habit",
-                            leadingIcon = RatchetIcons.Plus,
-                            onClick = { showCreate = true }
                         )
                     }
                 }

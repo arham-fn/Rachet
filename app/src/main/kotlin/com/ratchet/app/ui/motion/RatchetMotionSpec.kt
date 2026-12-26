@@ -15,10 +15,10 @@ enum class MotionLevel {
  * 3 springs, 3 durations. Mechanical feel: fast, decisive, slight overshoot.
  */
 object RatchetMotionSpec {
-    // 3 durations (ms)
-    const val QUICK_MS: Int = 110
+    // 3 durations (ms) — kept in crisp 150-300ms range for transitions
+    const val QUICK_MS: Int = 150
     const val STANDARD_MS: Int = 220
-    const val HERO_MS: Int = 420
+    const val HERO_MS: Int = 300
 
     // 3 springs
     fun <T> clickSnap(): SpringSpec<T> = spring(

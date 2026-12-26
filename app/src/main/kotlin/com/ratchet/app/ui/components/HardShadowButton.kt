@@ -23,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ratchet.app.ui.motion.RatchetMotionSpec
@@ -33,9 +33,15 @@ import com.ratchet.app.ui.theme.RatchetTheme
 enum class HardButtonVariant {
     PRIMARY,
     SECONDARY,
+    SELECTED,
     DESTRUCTIVE
 }
 
+/**
+ * Single button component with PRIMARY, SECONDARY, SELECTED, and DESTRUCTIVE states.
+ * Uses propagateMinConstraints = true so the shadow is always the exact size and shape
+ * of the foreground button, including with fillMaxWidth() or weight().
+ */
 @Composable
 fun HardShadowButton(
     label: String,
@@ -53,27 +59,37 @@ fun HardShadowButton(
     val pressed by interactionSource.collectIsPressedAsState()
 
     val offsetPx = with(LocalDensity.current) { spacing.shadowOffset.toPx() }
+    val animationsDisabled = com.ratchet.app.ui.motion.rememberSystemAnimationsDisabled()
     val pressProgress by animateFloatAsState(
         targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = RatchetMotionSpec.clickSnap(),
+        animationSpec = if (animationsDisabled) androidx.compose.animation.core.snap() else RatchetMotionSpec.clickSnap(),
         label = "buttonPress"
     )
 
     val bg = when {
         !enabled -> colors.surfaceRaised
         variant == HardButtonVariant.PRIMARY -> colors.accentFill
+        variant == HardButtonVariant.SELECTED -> colors.accentFill
         variant == HardButtonVariant.DESTRUCTIVE -> colors.danger
         else -> colors.surface
     }
     val fg = when {
         !enabled -> colors.textSecondary
         variant == HardButtonVariant.PRIMARY -> colors.onAccentFill
+        variant == HardButtonVariant.SELECTED -> colors.onAccentFill
         variant == HardButtonVariant.DESTRUCTIVE -> colors.ink
         else -> colors.textPrimary
     }
-    val borderColor = if (enabled) colors.borderStrong else colors.border
+    val borderColor = when {
+        !enabled -> colors.border
+        variant == HardButtonVariant.SELECTED -> colors.accent
+        else -> colors.borderStrong
+    }
 
-    Box(modifier = modifier.padding(end = spacing.shadowOffset, bottom = spacing.shadowOffset)) {
+    Box(
+        propagateMinConstraints = true,
+        modifier = modifier.padding(end = spacing.shadowOffset, bottom = spacing.shadowOffset)
+    ) {
         Box(
             modifier = Modifier
                 .matchParentSize()

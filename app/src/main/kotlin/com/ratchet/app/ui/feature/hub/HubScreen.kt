@@ -69,19 +69,9 @@ fun HubScreen(
         openTasks.filter { BacklogPruningRule.isStale(it.lastTouchedAt, nowMs) }
     }
 
-    // Sample goals & countdowns (persisted table wired in Phase 10 polish if needed)
-    val goals = remember {
-        listOf(
-            GoalItem("g1", "Ship Ratchet v1", 65, today.minusDays(1)),
-            GoalItem("g2", "Build strength baseline", 40, today.minusDays(16))
-        )
-    }
-    val countdowns = remember {
-        listOf(
-            CountdownItem("c1", "v1 Daily-Use Milestone", today.plusDays(14)),
-            CountdownItem("c2", "Quarterly Review", today.plusDays(45))
-        )
-    }
+    // Empty lists by default (no seeded demo data)
+    val goals = remember { emptyList<GoalItem>() }
+    val countdowns = remember { emptyList<CountdownItem>() }
     val morningSteps = remember {
         mutableStateListOf(
             RoutineStepItem("m1", "Check Today queue", false),
@@ -199,7 +189,13 @@ fun HubScreen(
             IndustrialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                     Text("GOALS", style = RatchetTheme.typography.labelLarge, color = colors.textSecondary)
-                    goals.forEach { goal ->
+                    if (goals.isEmpty()) {
+                        Text(
+                            text = "No goals yet. Add goals once goal persistence is wired.",
+                            style = RatchetTheme.typography.bodyMedium,
+                            color = colors.textSecondary
+                        )
+                    } else goals.forEach { goal ->
                         val stalled = goal.isStalled(today)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -258,7 +254,13 @@ fun HubScreen(
             IndustrialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     Text("COUNTDOWNS", style = RatchetTheme.typography.labelLarge, color = colors.textSecondary)
-                    countdowns.forEach { cd ->
+                    if (countdowns.isEmpty()) {
+                        Text(
+                            text = "No deadlines tracked yet.",
+                            style = RatchetTheme.typography.bodyMedium,
+                            color = colors.textSecondary
+                        )
+                    } else countdowns.forEach { cd ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(cd.title, style = RatchetTheme.typography.bodyLarge, color = colors.textPrimary)
                             Text("${cd.daysRemaining(today)}D", style = RatchetTheme.typography.labelLarge, color = colors.accent)
