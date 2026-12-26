@@ -48,6 +48,7 @@ fun HubScreen(
     onDeleteTask: (TaskEntity) -> Unit,
     onOpenCoursework: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenAnalytics: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = RatchetTheme.colors
@@ -103,16 +104,22 @@ fun HubScreen(
             }
         }
 
-        // Quick links to Coursework & Settings
+        // Quick links to Coursework, Analytics & Settings
         item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 HardShadowButton(
-                    label = "Coursework",
+                    label = "Course",
                     variant = HardButtonVariant.SECONDARY,
                     onClick = onOpenCoursework,
+                    modifier = Modifier.weight(1f)
+                )
+                HardShadowButton(
+                    label = "Stats",
+                    variant = HardButtonVariant.SECONDARY,
+                    onClick = onOpenAnalytics,
                     modifier = Modifier.weight(1f)
                 )
                 HardShadowButton(

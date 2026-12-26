@@ -42,6 +42,7 @@ import com.ratchet.app.data.db.entity.CourseworkEntity
 import com.ratchet.app.data.prefs.UserPreferences
 import com.ratchet.app.domain.model.CourseworkStatus
 import com.ratchet.app.domain.model.CourseworkType
+import com.ratchet.app.ui.feature.analytics.AnalyticsScreen
 import com.ratchet.app.ui.feature.calendar.CalendarScreen
 import com.ratchet.app.ui.feature.calendar.CalendarViewModel
 import com.ratchet.app.ui.feature.coursework.CourseworkScreen
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
             var showQuickAdd by remember { mutableStateOf(false) }
             var showHub by remember { mutableStateOf(false) }
             var showCoursework by remember { mutableStateOf(false) }
+            var showAnalytics by remember { mutableStateOf(false) }
             var showSettings by remember { mutableStateOf(false) }
             var showSplash by remember { mutableStateOf(true) }
 
@@ -188,6 +190,14 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onClose = { showCoursework = false }
                             )
+                        } else if (showAnalytics) {
+                            AnalyticsScreen(
+                                openTasks = allOpenTasks,
+                                completedCount = totalCompleted,
+                                habits = habits,
+                                recentLogs = recentLogs,
+                                onClose = { showAnalytics = false }
+                            )
                         } else if (showSettings) {
                             SettingsScreen(
                                 prefs = prefs,
@@ -205,6 +215,7 @@ class MainActivity : ComponentActivity() {
                                 onClose = { showHub = false },
                                 onDeleteTask = tasksVm::deleteTask,
                                 onOpenCoursework = { showCoursework = true },
+                                onOpenAnalytics = { showAnalytics = true },
                                 onOpenSettings = { showSettings = true }
                             )
                         } else {
