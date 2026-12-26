@@ -38,14 +38,25 @@ import com.ratchet.app.ui.components.HardShadowButton
 import com.ratchet.app.ui.components.RatchetBottomNavBar
 import com.ratchet.app.ui.components.RatchetIcons
 import com.ratchet.app.ui.components.RatchetNavItem
+import com.ratchet.app.data.db.entity.CourseworkEntity
+import com.ratchet.app.data.prefs.UserPreferences
+import com.ratchet.app.domain.model.CourseworkStatus
+import com.ratchet.app.domain.model.CourseworkType
 import com.ratchet.app.ui.feature.calendar.CalendarScreen
 import com.ratchet.app.ui.feature.calendar.CalendarViewModel
+import com.ratchet.app.ui.feature.coursework.CourseworkScreen
 import com.ratchet.app.ui.feature.gallery.ComponentGalleryScreen
 import com.ratchet.app.ui.feature.habits.HabitsScreen
 import com.ratchet.app.ui.feature.habits.HabitsViewModel
 import com.ratchet.app.ui.feature.hub.HubScreen
 import com.ratchet.app.ui.feature.lifelog.LifeLogScreen
 import com.ratchet.app.ui.feature.lifelog.LifeLogViewModel
+import com.ratchet.app.ui.feature.settings.SettingsScreen
+import com.ratchet.app.ui.feature.settings.nextCornerStyle
+import com.ratchet.app.ui.feature.settings.nextMotionLevel
+import com.ratchet.app.ui.feature.settings.nextPersonaPolicy
+import java.time.LocalDate
+import java.util.UUID
 import com.ratchet.app.ui.feature.quickadd.QuickAddSheet
 import com.ratchet.app.ui.feature.splash.RatchetSplashScreen
 import com.ratchet.app.ui.feature.tasks.TasksScreen
@@ -61,11 +72,16 @@ class MainActivity : ComponentActivity() {
         val container = (application as RatchetApplication).container
 
         setContent {
+            val prefs by container.preferencesRepository.preferences.collectAsState(initial = UserPreferences())
+            val activeCoursework by container.courseworkDao.observeActive().collectAsState(initial = emptyList())
+            val submittedCoursework by container.courseworkDao.observeSubmitted().collectAsState(initial = emptyList())
             var darkTheme by remember { mutableStateOf(true) }
             var cornerStyle by remember { mutableStateOf(CornerStyle.CLIPPED) }
             var selectedTab by remember { mutableStateOf("today") }
             var showQuickAdd by remember { mutableStateOf(false) }
             var showHub by remember { mutableStateOf(false) }
+            var showCoursework by remember { mutableStateOf(false) }
+            var showSettings by remember { mutableStateOf(false) }
             var showSplash by remember { mutableStateOf(true) }
 
             val tasksVm: TasksViewModel = viewModel(
@@ -120,8 +136,9 @@ class MainActivity : ComponentActivity() {
             }
 
             RatchetTheme(
-                darkTheme = darkTheme,
-                cornerStyle = cornerStyle
+                darkTheme = prefs.darkTheme,
+                cornerStyle = prefs.cornerStyle,
+                densityMode = prefs.densityMode
             ) {
                 if (showSplash) {
                     RatchetSplashScreen(onFinished = { showSplash = false })
@@ -136,12 +153,59 @@ class MainActivity : ComponentActivity() {
                         .navigationBarsPadding()
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
-                        if (showHub) {
+                        if (showCoursework) {
+                            CourseworkScreen(
+                                activeItems = activeCoursework,
+                                submittedItems = submittedCoursework,
+                                onAddItem = { title, course, type, desc, daysFromToday ->
+                                    val now = System.currentTimeMillis()
+                                    val deadline = LocalDate.now().plusDays(daysFromToday).toEpochDay()
+                                    navScope.launch {
+                                        container.courseworkDao.upsert(
+                                            CourseworkEntity(
+                                                id = UUID.randomUUID().toString(),
+                                                title = title,
+                                                type = type.name,
+                                                course = course,
+                                                description = desc,
+                                                deadlineEpochDay = deadline,
+                                                status = CourseworkStatus.NOT_STARTED.name,
+                                                createdAt = now,
+                                                updatedAt = now
+                                            )
+                                        )
+                                    }
+                                },
+                                onUpdateStatus = { id, status ->
+                                    navScope.launch {
+                                        container.courseworkDao.updateStatus(id, status.name, System.currentTimeMillis())
+                                    }
+                                },
+                                onDeleteItem = { id ->
+                                    navScope.launch {
+                                        container.courseworkDao.softDelete(id, System.currentTimeMillis())
+                                    }
+                                },
+                                onClose = { showCoursework = false }
+                            )
+                        } else if (showSettings) {
+                            SettingsScreen(
+                                prefs = prefs,
+                                onToggleTheme = { navScope.launch { container.preferencesRepository.setDarkTheme(!prefs.darkTheme) } },
+                                onCycleCornerStyle = { navScope.launch { container.preferencesRepository.setCornerStyle(nextCornerStyle(prefs.cornerStyle)) } },
+                                onCycleMotionLevel = { navScope.launch { container.preferencesRepository.setMotionLevel(nextMotionLevel(prefs.motionLevel)) } },
+                                onCyclePersonaPolicy = { navScope.launch { container.preferencesRepository.setPersonaPolicy(nextPersonaPolicy(prefs.personaPolicy)) } },
+                                onResetAppearance = { navScope.launch { container.preferencesRepository.resetAppearance() } },
+                                onClose = { showSettings = false }
+                            )
+                        } else if (showHub) {
                             HubScreen(
                                 openTasks = allOpenTasks,
                                 completedCount = totalCompleted,
                                 onClose = { showHub = false },
-                                onDeleteTask = tasksVm::deleteTask
+                                onDeleteTask = tasksVm::deleteTask,
+                                onOpenCoursework = { showCoursework = true },
+                                onOpenSettings = { showSettings = true }
                             )
                         } else {
                             HorizontalPager(

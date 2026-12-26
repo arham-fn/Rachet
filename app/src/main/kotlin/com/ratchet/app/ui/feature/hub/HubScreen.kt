@@ -46,6 +46,8 @@ fun HubScreen(
     completedCount: Int,
     onClose: () -> Unit,
     onDeleteTask: (TaskEntity) -> Unit,
+    onOpenCoursework: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = RatchetTheme.colors
@@ -98,6 +100,27 @@ fun HubScreen(
                     Text("REVIEW · FOCUS · GOALS · RECAP", style = RatchetTheme.typography.labelLarge, color = colors.accent)
                 }
                 HardShadowButton(label = "Back", variant = HardButtonVariant.SECONDARY, onClick = onClose)
+            }
+        }
+
+        // Quick links to Coursework & Settings
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                HardShadowButton(
+                    label = "Coursework",
+                    variant = HardButtonVariant.SECONDARY,
+                    onClick = onOpenCoursework,
+                    modifier = Modifier.weight(1f)
+                )
+                HardShadowButton(
+                    label = "Settings",
+                    variant = HardButtonVariant.SECONDARY,
+                    onClick = onOpenSettings,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
